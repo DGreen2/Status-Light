@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control Panel</title>
+    <style>
+        /* Center the buttons and input field on the page */
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f0f0f0;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            flex-direction: column;
+        }
+
+        .button-container {
+            text-align: center;
+        }
+
+        button {
+            padding: 15px 30px;
+            margin: 10px;
+            font-size: 20px;
+            cursor: pointer;
+            background-color: #f44336; /* Red background by default */
+            border: none;
+            color: white;
+            border-radius: 5px;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #e53935;
+        }
+
+        input {
+            padding: 10px;
+            font-size: 18px;
+            margin-top: 20px;
+            width: 300px;
+        }
+
+        .quick-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .quick-buttons button {
+            margin: 10px;
+            background-color: #f44336; /* Red background for all quick buttons */
+            font-size: 16px;
+        }
+
+        .quick-buttons button:hover {
+            background-color: #e53935;
+        }
+    </style>
+</head>
+<body>
+    <div class="button-container">
+        <button onclick="changeColor('green')">Green</button>
+        <button onclick="changeColor('yellow')">Yellow</button>
+        <button onclick="changeColor('red')">Red</button>
+    </div>
+    
+    <div class="button-container">
+        <input type="text" id="message-input" placeholder="Enter custom message" />
+        <button onclick="changeMessage()">Update Message</button>
+    </div>
+
+    <!-- Quick message buttons with red background for all -->
+    <div class="quick-buttons">
+        <button onclick="quickMessage('WAITING FOR RED', 'red')">WAITING FOR RED</button>
+        <button onclick="quickMessage('WAITING FOR BLUE', 'blue')">WAITING FOR BLUE</button>
+        <button onclick="quickMessage('WAITING FOR BOTH ALLIANCES', 'red')">WAITING FOR BOTH ALLIANCES</button>
+        <button onclick="quickMessage('READY TO POST SCORES', 'purple')">READY TO POST SCORES</button>
+        <button onclick="quickMessage('WAITING FOR REF', 'red')">WAITING FOR REF</button>
+        <button onclick="quickMessage('TECHNICAL ISSUE', 'gray')">TECHNICAL ISSUE</button>
+        <button onclick="quickMessage('MATCH IN PROGRESS', 'orange')">MATCH IN PROGRESS</button>
+        <button onclick="quickMessage('STANDBY', 'red')">STANDBY</button>
+
+        <!-- New Scorekeeper Ready Button -->
+        <button onclick="scorekeeperReady()">SCOREKEEPER READY</button>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        // Connect to the server using Socket.io
+        const socket = io();
+
+        // Function to change the color of the status light
+        function changeColor(color) {
+            socket.emit('set-status', color); // Emit the color change to the server
+        }
+
+        // Function to change the custom message
+        function changeMessage() {
+            const message = document.getElementById('message-input').value;
+            socket.emit('set-message', message); // Emit the custom message to the server
+        }
+
+        // Function to handle quick messages and color changes
+        function quickMessage(message, color) {
+            socket.emit('set-status', color); // Change the status light color
+            socket.emit('set-message', message); // Set the custom message
+        }
+
+        // Function to trigger Scorekeeper Ready (Green Flashing)
+        function scorekeeperReady() {
+            socket.emit('set-status', 'green'); // Set the color to green
+            socket.emit('set-message', 'SCOREKEEPER READY'); // Set the message to "SCOREKEEPER READY"
+            socket.emit('start-flashing-green'); // Emit event to start flashing green
+        }
+    </script>
+</body>
+</html>

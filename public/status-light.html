@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Status Light</title>
+    <style>
+        /* Ensure the entire page takes up the full screen */
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #f0f0f0;
+            overflow: hidden; /* Prevent scrolling */
+        }
+
+        /* Fullscreen status light */
+        #status-light {
+            width: 100vw;  /* Full screen width */
+            height: 100vh; /* Full screen height */
+            background-color: red; /* Default color red */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            transition: background-color 0.3s ease-in-out;
+        }
+
+        /* Styling for the custom message */
+        #message {
+            font-size: 8vw;  /* Large font size relative to the screen width */
+            color: white;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.5); /* Adding shadow for better visibility */
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="status-light">
+        <div id="message">Welcome to the Status Light Page!</div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        // Connect to the server using Socket.io
+        const socket = io();
+
+        let flashing = false;  // To prevent flashing while a flash is already happening
+
+        // Function to trigger the flashing effect
+        function flashColor(newColor, flashTimes = 3, flashDuration = 200) {
+            if (flashing) return;  // Prevent multiple flashes at once
+
+            flashing = true;
+            let count = 0;
+            const originalColor = document.getElementById('status-light').style.backgroundColor;
+
+            // Flash between the new color and the original color
+            const flashInterval = setInterval(() => {
+                const statusLight = document.getElementById('status-light');
+                statusLight.style.backgroundColor = (count % 2 === 0) ? newColor : originalColor;
+                count++;
+
+                if (count >= flashTimes * 2) {
+                    clearInterval(flashInterval);
+                    statusLight.style.backgroundColor = newColor;  // Set final color
+                    flashing = false;
+                }
+            }, flashDuration);
+        }
+
+        // Listen for the status update from the server
+        socket.on('status-update', (data) => {
+            const newColor = data.color;
+            document.getElementById('status-light').style.backgroundColor = newColor;
+        });
+
+        // Listen for custom messages from the server
+        socket.on('message-update', (data) => {
+            const message = document.getElementById('message');
+            message.textContent = data.message;
+        });
+
+        // Listen for the flash-green event from the server
+        socket.on('flash-green', () => {
+            flashColor('green'); // Flash green color for "SCOREKEEPER READY"
+        });
+
+        // Prevent flashing and reset status on other color changes
+        socket.on('status-update', (data) => {
+            const newColor = data.color;
+            const statusLight = document.getElementById('status-light');
+
+            // Stop flashing and update to the new color
+            if (newColor !== 'green') {
+                flashing = false;
+                statusLight.style.backgroundColor = newColor;
+            }
+        });
+    </script>
+</body>
+</html>
