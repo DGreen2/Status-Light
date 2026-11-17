@@ -9,7 +9,8 @@ const io = socketIo(server);
 let currentStatus = 'red'; // Default status is red
 let currentMessage = 'Waiting for Update'; // Default message
 
-app.use(express.static('public'));
+// Use an absolute path so this works no matter what folder the service starts in
+app.use(express.static(__dirname + '/public'));
 
 // Serve the control panel
 app.get('/controls', (req, res) => {
