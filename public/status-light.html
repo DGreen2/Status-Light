@@ -39,6 +39,20 @@
             text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.5); /* Adding shadow for better visibility */
             margin: 0;
         }
+
+        /* Dark label behind the message (used on the white/black striped pattern) */
+        #message.label {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 0.1em 0.4em;
+            border-radius: 0.15em;
+        }
+
+        /* Compact one-line mode (used by the preview strip on the controls page: /?compact) */
+        .compact #message {
+            font-size: 70vh;
+            white-space: nowrap;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+        }
     </style>
 </head>
 <body>
@@ -51,6 +65,45 @@
         // Connect to the server using Socket.io
         const socket = io();
 
+        // Compact mode: shrink the text so the whole message fits on one line
+        const compact = location.search.includes('compact');
+        if (compact) document.documentElement.classList.add('compact');
+
+        function fitMessage() {
+            if (!compact) return;
+            const msg = document.getElementById('message');
+            let size = Math.floor(window.innerHeight * 0.7);
+            msg.style.fontSize = size + 'px';
+            while (msg.scrollWidth > window.innerWidth - 16 && size > 8) {
+                size -= 1;
+                msg.style.fontSize = size + 'px';
+            }
+        }
+        window.addEventListener('resize', fitMessage);
+
+        // Colors can be a CSS color name or one of these named striped patterns
+        // Stripe width in px: thick on the full page, thinner in the small preview strip
+        const STRIPE = compact ? 40 : 100;
+        const PATTERNS = {
+            'stripes-red-blue': `repeating-linear-gradient(45deg, #d32f2f 0 ${STRIPE}px, #1565c0 ${STRIPE}px ${STRIPE * 2}px)`,
+            'stripes-white-black': `repeating-linear-gradient(45deg, #ffffff 0 ${STRIPE}px, #000000 ${STRIPE}px ${STRIPE * 2}px)`
+        };
+        let lastColor = 'red';
+
+        function applyColor(color) {
+            lastColor = color;
+            const light = document.getElementById('status-light');
+            if (PATTERNS[color]) {
+                light.style.backgroundColor = '';
+                light.style.backgroundImage = PATTERNS[color];
+            } else {
+                light.style.backgroundImage = 'none';
+                light.style.backgroundColor = color;
+            }
+            // Dark label behind the text so it stays readable on white/black stripes
+            document.getElementById('message').classList.toggle('label', color === 'stripes-white-black');
+        }
+
         let flashing = false;  // To prevent flashing while a flash is already happening
 
         // Function to trigger the flashing effect
@@ -59,17 +112,16 @@
 
             flashing = true;
             let count = 0;
-            const originalColor = document.getElementById('status-light').style.backgroundColor;
+            const originalColor = lastColor;
 
             // Flash between the new color and the original color
             const flashInterval = setInterval(() => {
-                const statusLight = document.getElementById('status-light');
-                statusLight.style.backgroundColor = (count % 2 === 0) ? newColor : originalColor;
+                applyColor((count % 2 === 0) ? newColor : originalColor);
                 count++;
 
                 if (count >= flashTimes * 2) {
                     clearInterval(flashInterval);
-                    statusLight.style.backgroundColor = newColor;  // Set final color
+                    applyColor(newColor);  // Set final color
                     flashing = false;
                 }
             }, flashDuration);
@@ -78,13 +130,39 @@
         // Listen for the status update from the server
         socket.on('status-update', (data) => {
             const newColor = data.color;
-            document.getElementById('status-light').style.backgroundColor = newColor;
+            stopColorFlash();
+            applyColor(newColor);
         });
 
         // Listen for custom messages from the server
         socket.on('message-update', (data) => {
             const message = document.getElementById('message');
             message.textContent = data.message;
+            fitMessage();
+        });
+
+        // Flash an arbitrary color against white (used for MATCH ABORTED = flashing red).
+        // Any later status change stops the flashing straight away.
+        let colorFlashTimer = null;
+
+        function stopColorFlash() {
+            clearInterval(colorFlashTimer);
+            colorFlashTimer = null;
+        }
+
+        socket.on('flash-color', (data) => {
+            stopColorFlash();
+            let count = 0;
+            applyColor(data.color);
+            colorFlashTimer = setInterval(() => {
+                count++;
+                if (count >= 16) { // 8 flashes, then settle on solid color
+                    stopColorFlash();
+                    applyColor(data.color);
+                    return;
+                }
+                applyColor((count % 2 === 1) ? 'white' : data.color);
+            }, 300);
         });
 
         // Listen for the flash-green event from the server
@@ -95,12 +173,11 @@
         // Prevent flashing and reset status on other color changes
         socket.on('status-update', (data) => {
             const newColor = data.color;
-            const statusLight = document.getElementById('status-light');
 
             // Stop flashing and update to the new color
             if (newColor !== 'green') {
                 flashing = false;
-                statusLight.style.backgroundColor = newColor;
+                applyColor(newColor);
             }
         });
     </script>

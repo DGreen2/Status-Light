@@ -34,7 +34,7 @@
         }
 
         button:hover {
-            background-color: #e53935;
+            filter: brightness(1.12);
         }
 
         input {
@@ -57,36 +57,142 @@
             font-size: 16px;
         }
 
-        .quick-buttons button:hover {
-            background-color: #e53935;
+        /* Button colors (kept after the rules above so they win) */
+        button.btn-green  { background-color: #2e9e3e; }
+        button.btn-orange { background-color: orange; color: #222; } /* same orange as the light */
+        button.btn-red    { background-color: #e53935; }
+        button.btn-blue   { background-color: #1e6fd9; }
+        button.btn-purple { background-color: #8e24aa; }
+
+        /* Red / blue split running corner to corner across the button */
+        button.btn-red-blue {
+            background: linear-gradient(to bottom right, #e53935 0%, #e53935 49%, #1e6fd9 51%, #1e6fd9 100%);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+        }
+
+        /* White / black diagonal stripes, with a solid label so the text stays readable */
+        button.btn-stripes {
+            background: repeating-linear-gradient(45deg, #ffffff 0 10px, #000000 10px 20px);
+        }
+        button.btn-stripes span {
+            background: #000;
+            color: #fff;
+            padding: 3px 8px;
+            border-radius: 3px;
+        }
+
+        .mode-panel {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .mode-panel button {
+            margin: 5px;
+            padding: 10px 24px;
+            font-size: 18px;
+            background-color: #607d8b;
+        }
+
+        .mode-panel button.active {
+            background-color: #2e7d32;
+        }
+
+        .mode-panel input {
+            width: 200px;
+            margin: 5px;
+            font-size: 16px;
+        }
+
+        #auto-fields {
+            display: none;
+        }
+
+        .mode-panel button.connected {
+            background-color: #2e7d32;
+        }
+
+        .mode-panel button.disconnected {
+            background-color: #c62828;
+        }
+
+        /* Make room for the preview strip pinned to the bottom */
+        body {
+            box-sizing: border-box;
+            height: auto;          /* grow with content so a short window scrolls instead of clipping */
+            min-height: 100vh;
+            padding: 10px 0 60px;  /* bottom padding keeps content clear of the footer */
+        }
+
+        #preview-footer {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 48px;
+            border-top: 2px solid #333;
+            background: #000;
+        }
+
+        #preview-footer iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+            pointer-events: none; /* preview only, not clickable */
+        }
+
+        #auto-status {
+            margin-top: 8px;
+            font-size: 16px;
+            color: #444;
         }
     </style>
 </head>
 <body>
+    <div class="mode-panel">
+        <div>
+            Control mode:
+            <button id="mode-manual" onclick="setMode(false)">Manual</button>
+            <button id="mode-auto" onclick="setMode(true)">Automated (FTC Live)</button>
+        </div>
+        <div id="auto-fields">
+            <input type="text" id="auto-host" placeholder="host:port (e.g. localhost:8080)" />
+            <input type="text" id="auto-event" placeholder="Event code (e.g. dg_test2)" />
+            <button id="connect-btn" onclick="applyAuto()">Connect</button>
+        </div>
+        <div id="auto-status"></div>
+    </div>
+
     <div class="button-container">
-        <button onclick="changeColor('green')">Green</button>
-        <button onclick="changeColor('yellow')">Yellow</button>
-        <button onclick="changeColor('red')">Red</button>
+        <button class="btn-green" onclick="changeColor('green')">Green</button>
+        <button class="btn-orange" onclick="changeColor('orange')">Yellow</button>
+        <button class="btn-red" onclick="changeColor('red')">Red</button>
     </div>
     
     <div class="button-container">
         <input type="text" id="message-input" placeholder="Enter custom message" />
-        <button onclick="changeMessage()">Update Message</button>
+        <button class="btn-red" onclick="changeMessage()">Update Message</button>
     </div>
 
     <!-- Quick message buttons with red background for all -->
     <div class="quick-buttons">
-        <button onclick="quickMessage('WAITING FOR RED', 'red')">WAITING FOR RED</button>
-        <button onclick="quickMessage('WAITING FOR BLUE', 'blue')">WAITING FOR BLUE</button>
-        <button onclick="quickMessage('WAITING FOR BOTH ALLIANCES', 'red')">WAITING FOR BOTH ALLIANCES</button>
-        <button onclick="quickMessage('READY TO POST SCORES', 'purple')">READY TO POST SCORES</button>
-        <button onclick="quickMessage('WAITING FOR REF', 'red')">WAITING FOR REF</button>
-        <button onclick="quickMessage('TECHNICAL ISSUE', 'gray')">TECHNICAL ISSUE</button>
-        <button onclick="quickMessage('MATCH IN PROGRESS', 'orange')">MATCH IN PROGRESS</button>
-        <button onclick="quickMessage('STANDBY', 'red')">STANDBY</button>
+        <button class="btn-red" onclick="quickMessage('WAITING FOR RED', 'red')">WAITING FOR RED</button>
+        <button class="btn-blue" onclick="quickMessage('WAITING FOR BLUE', 'blue')">WAITING FOR BLUE</button>
+        <button class="btn-red-blue" onclick="quickMessage('WAITING FOR BOTH ALLIANCES', 'stripes-red-blue')">WAITING FOR BOTH ALLIANCES</button>
+        <button class="btn-purple" onclick="quickMessage('READY TO POST SCORES', 'purple')">READY TO POST SCORES</button>
+        <button class="btn-stripes" onclick="quickMessage('WAITING FOR REF', 'stripes-white-black')"><span>WAITING FOR REF</span></button>
+        <button class="btn-red" onclick="quickMessage('TECHNICAL ISSUE', 'gray')">TECHNICAL ISSUE</button>
+        <button class="btn-orange" onclick="quickMessage('MATCH IN PROGRESS', 'orange')">MATCH IN PROGRESS</button>
+        <button class="btn-red" onclick="quickMessage('STANDBY', 'red')">STANDBY</button>
 
         <!-- New Scorekeeper Ready Button -->
-        <button onclick="scorekeeperReady()">SCOREKEEPER READY</button>
+        <button class="btn-green" onclick="scorekeeperReady()">SCOREKEEPER READY</button>
+    </div>
+
+    <!-- Live one-line preview of what the status light screens show -->
+    <div id="preview-footer">
+        <iframe src="/?compact" title="Status light preview"></iframe>
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
@@ -117,6 +223,65 @@
             socket.emit('set-message', 'SCOREKEEPER READY'); // Set the message to "SCOREKEEPER READY"
             socket.emit('start-flashing-green'); // Emit event to start flashing green
         }
+
+        // ---- Manual / Automated (FTC Live) mode ----
+        // Manual buttons above always work; in automated mode they override the
+        // light until the next FTC Live event changes it.
+        let autoEnabled = false;
+
+        function setMode(enabled) {
+            autoEnabled = enabled;
+            showMode();
+            if (!enabled) {
+                sendAuto(false);
+            } else if (document.getElementById('auto-host').value && document.getElementById('auto-event').value) {
+                sendAuto(true);
+            }
+        }
+
+        function applyAuto() {
+            sendAuto(true);
+        }
+
+        function sendAuto(enabled) {
+            socket.emit('set-auto-config', {
+                enabled: enabled,
+                host: document.getElementById('auto-host').value,
+                event: document.getElementById('auto-event').value
+            });
+        }
+
+        function showMode() {
+            document.getElementById('mode-manual').classList.toggle('active', !autoEnabled);
+            document.getElementById('mode-auto').classList.toggle('active', autoEnabled);
+            document.getElementById('auto-fields').style.display = autoEnabled ? 'block' : 'none';
+        }
+
+        socket.on('auto-config', (cfg) => {
+            autoEnabled = cfg.enabled;
+            const host = document.getElementById('auto-host');
+            const event = document.getElementById('auto-event');
+            // Don't overwrite what someone is currently typing
+            if (document.activeElement !== host) host.value = cfg.host;
+            if (document.activeElement !== event) event.value = cfg.event;
+            showMode();
+
+            // Connect button: green + "Connected" when linked, red when automated but not linked
+            const btn = document.getElementById('connect-btn');
+            btn.classList.toggle('connected', cfg.enabled && cfg.connected);
+            btn.classList.toggle('disconnected', cfg.enabled && !cfg.connected);
+            btn.textContent = !cfg.enabled ? 'Connect'
+                : cfg.connected ? '✓ Connected' : 'Not connected - retry';
+
+            const status = document.getElementById('auto-status');
+            if (!cfg.enabled) {
+                status.textContent = 'Manual control';
+            } else if (cfg.connected) {
+                status.textContent = 'Connected to FTC Live - light follows match events';
+            } else {
+                status.textContent = 'Not connected' + (cfg.error ? ' (' + cfg.error + ')' : '') + ' - retrying...';
+            }
+        });
     </script>
 </body>
 </html>
